@@ -1,0 +1,52 @@
+name: images
+
+# Publishes the container image of a planner's server for each release here:
+# ghcr.io/feduxnet/apps-releases/holiday-planner and .../meal-planner, for
+# amd64 and arm64. scripts/image.sh builds it from the release's signed
+# binaries.
+#
+# Started by a release: the apps' release workflows publish it as a GitHub
+# App, so it starts workflows. Or by hand, with the tag of a release that is
+# there already, for instance after a run that failed. An image that is
+# published already is left as it is.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release's tag, like holiday-planner-v1.2.3."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ inputs.tag || github.event.release.tag_name }}
+
+concurrency: images-${{ inputs.tag || github.event.release.tag_name }}
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      # The scripts of main, also when an older release is named.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/image.sh "$TAG" --push
