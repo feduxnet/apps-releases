@@ -11,4 +11,4 @@ The files of each release of the planner apps, the holiday planner and the meal 
 
 To install them with Homebrew or apt, see [`feduxnet/tap`](https://github.com/feduxnet/tap).
 
-The release workflows of the apps write the releases. Nothing else is kept here but `scripts/check-secrets.sh`, which looks through every commit for keys, tokens and passwords on each pull request. It does not look into the files of the releases.
+The release workflows of the apps write the releases. Nothing else is kept here but `scripts/check-secrets.sh`, which looks through every commit for keys, tokens and passwords on each pull request. What agents keep to is in `AGENTS.md`. It does not look into the files of the releases.
