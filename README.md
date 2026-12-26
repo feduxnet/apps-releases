@@ -1,5 +1,7 @@
 # feduxnet/apps-releases
 
+English · [Deutsch](README.de.md)
+
 The files of each release of the planner apps, the holiday planner and the meal planner. They are on the page [Releases](https://github.com/feduxnet/apps-releases/releases), under tags like `meal-planner-v1.2.3`:
 
 | File | What it is |
