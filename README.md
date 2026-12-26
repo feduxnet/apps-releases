@@ -32,6 +32,10 @@ It can be started by hand for a release that is there already (Actions → image
 
 `scripts/test.sh` builds the images of the newest releases, starts them and checks that changed files are refused. It needs `docker` and `gh`, and publishes nothing. The workflow [`check`](.github/workflows/check.yml) runs it on every pull request.
 
+## Newer versions
+
+Dependabot looks for newer versions of the libraries, actions and images every week. The workflow [`dependabot-merge`](.github/workflows/dependabot-merge.yml) merges its pull requests by itself if they raise only minor and patch versions and every check went through. A major version stays open for a person or an agent, and so does everything the workflow is not sure about; its run says why. Which rules it follows is in [`scripts/dependabot-merge.sh`](scripts/dependabot-merge.sh).
+
 ## What writes here
 
 The release workflows of the apps write the releases. `scripts/check-secrets.sh` looks through every commit for keys, tokens and passwords on each pull request. It does not look into the files of the releases.

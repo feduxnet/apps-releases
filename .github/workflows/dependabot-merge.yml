@@ -1,0 +1,39 @@
+name: dependabot-merge
+
+# Merges Dependabot's pull requests that raise only minor and patch versions,
+# once their checks went through. A major version waits for a person or an
+# agent. What exactly is asked, and why, is in scripts/dependabot-merge.sh.
+#
+# Runs after the checks of such a pull request, and by hand for all that are
+# open (Actions → dependabot-merge → Run workflow). It is always main's copy of
+# this file and of the script that runs, never the pull request's: only so
+# may it hold the right to write.
+on:
+  workflow_run:
+    workflows: [check]
+    types: [completed]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: dependabot-merge
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.workflow_run.head_branch, 'dependabot/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # to merge
+      pull-requests: write # to merge
+      actions: write # to read the checks, and to start main's workflows
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/dependabot-merge.sh check.yml check.yml
