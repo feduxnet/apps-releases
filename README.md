@@ -11,4 +11,25 @@ The files of each release of the planner apps, the holiday planner and the meal 
 
 To install them with Homebrew or apt, see [`feduxnet/tap`](https://github.com/feduxnet/tap).
 
-The release workflows of the apps write the releases. Nothing else is kept here but `scripts/check-secrets.sh`, which looks through every commit for keys, tokens and passwords on each pull request. What agents keep to is in `AGENTS.md`. It does not look into the files of the releases.
+## Container images
+
+The server is also here as a container image, for `amd64` and `arm64`. No GitHub account or token is needed:
+
+```sh
+docker pull ghcr.io/feduxnet/apps-releases/holiday-planner:latest
+docker pull ghcr.io/feduxnet/apps-releases/meal-planner:latest
+```
+
+The same with `podman`. `latest` is the newest release; a tag like `v1.2.3` is that release and never changes.
+
+The workflow [`images`](.github/workflows/images.yml) builds an image for each release, with [`scripts/image.sh`](scripts/image.sh): from the release's own Linux binaries, and only if `SHA256SUMS` is signed with the key in [`cosign.pub`](cosign.pub) and the binaries fit it. A release without a signature (`v0.1.1`) gets no image. The image itself carries no signature: a Podman whose policy asks for one under this name refuses it.
+
+It can be started by hand for a release that is there already (Actions → images → Run workflow), for instance after a run that failed.
+
+**The owner, once:** if GitHub creates the two packages as private, make each one public (the package's page → Package settings → Change visibility). It stays so for all later versions.
+
+`scripts/test.sh` builds the images of the newest releases, starts them and checks that changed files are refused. It needs `docker` and `gh`, and publishes nothing. The workflow [`check`](.github/workflows/check.yml) runs it on every pull request.
+
+## What writes here
+
+The release workflows of the apps write the releases. `scripts/check-secrets.sh` looks through every commit for keys, tokens and passwords on each pull request. It does not look into the files of the releases.

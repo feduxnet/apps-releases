@@ -1,6 +1,6 @@
 # For agents
 
-This repository holds the files of the planner apps' releases. The release workflows of the apps write them; never change or delete one by hand.
+This repository holds the files of the planner apps' releases, and builds the server's container images from them. The release workflows of the apps write them; never change or delete one by hand.
 
 ## Faults found on the way
 
