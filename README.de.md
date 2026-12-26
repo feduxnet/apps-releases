@@ -1,0 +1,37 @@
+# feduxnet/apps-releases
+
+[English](README.md) · Deutsch
+
+Die Dateien jedes Releases der Planner-Apps, des Urlaubsplaners und des Essensplaners. Sie liegen auf der Seite [Releases](https://github.com/feduxnet/apps-releases/releases), unter Tags wie `meal-planner-v1.2.3`:
+
+| Datei | Was sie ist |
+| --- | --- |
+| `…-linux-amd64`, `…-linux-arm64`, `…-darwin-amd64`, `…-darwin-arm64` | Der Server für Linux und macOS |
+| `…_amd64.deb`, `…_arm64.deb` | Der Server als Debian-Paket |
+| `…-app-mac-arm64.zip` | Die App für einen Mac mit Apple-Chip |
+| `SHA256SUMS`, `SHA256SUMS.sig` | Die Prüfsummen der Dateien, und ihre Signatur, wenn das Release signiert ist |
+
+Wie du sie mit Homebrew oder apt installierst, steht in [`feduxnet/tap`](https://github.com/feduxnet/tap).
+
+## Container-Images
+
+Den Server gibt es hier auch als Container-Image, für `amd64` und `arm64`. Ein GitHub-Konto oder ein Token brauchst du nicht:
+
+```sh
+docker pull ghcr.io/feduxnet/apps-releases/holiday-planner:latest
+docker pull ghcr.io/feduxnet/apps-releases/meal-planner:latest
+```
+
+Mit `podman` geht es genauso. `latest` ist das neueste Release; ein Tag wie `v1.2.3` ist genau dieses Release und ändert sich nie.
+
+Der Workflow [`images`](.github/workflows/images.yml) baut für jedes Release ein Image, mit [`scripts/image.sh`](scripts/image.sh): aus den Linux-Binärdateien des Releases, und nur, wenn `SHA256SUMS` mit dem Schlüssel in [`cosign.pub`](cosign.pub) signiert ist und die Binärdateien dazu passen. Ein Release ohne Signatur (`v0.1.1`) bekommt kein Image. Das Image selbst trägt keine Signatur: Ein Podman, dessen Richtlinie unter diesem Namen eine verlangt, lehnt es ab.
+
+Für ein Release, das es schon gibt, lässt er sich von Hand starten (Actions → images → Run workflow), zum Beispiel nach einem fehlgeschlagenen Lauf.
+
+**Einmalig, durch den Eigentümer:** Legt GitHub die beiden Pakete als privat an, mach jedes öffentlich (Seite des Pakets → Package settings → Change visibility). Das bleibt für alle späteren Versionen so.
+
+`scripts/test.sh` baut die Images der neuesten Releases, startet sie und prüft, dass veränderte Dateien abgelehnt werden. Es braucht `docker` und `gh` und veröffentlicht nichts. Der Workflow [`check`](.github/workflows/check.yml) führt es bei jedem Pull Request aus.
+
+## Was hier schreibt
+
+Die Release-Workflows der Apps schreiben die Releases. `scripts/check-secrets.sh` durchsucht bei jedem Pull Request jeden Commit nach Schlüsseln, Tokens und Passwörtern. Es sieht nicht in die Dateien der Releases.
