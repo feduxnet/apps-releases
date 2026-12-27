@@ -37,3 +37,5 @@ Dependabot sucht jede Woche nach neueren Versionen der Bibliotheken, Actions und
 ## Was hier schreibt
 
 Die Release-Workflows der Apps schreiben die Releases. `scripts/check-secrets.sh` durchsucht bei jedem Pull Request jeden Commit nach Schlüsseln, Tokens und Passwörtern. Es sieht nicht in die Dateien der Releases.
+
+Jeder Pull Request muss die Definition of Done erfüllen, [`.claude/skills/definition-of-done/SKILL.md`](.claude/skills/definition-of-done/SKILL.md): Der Workflow `done` liest seinen Text und sucht nach persönlichen Angaben und Geheimnissen, der Workflow `issues` sieht nach, ob ein neues Issue genug sagt. Was dieses Repository verlangt, steht in [`done.json`](done.json).

@@ -37,3 +37,5 @@ Dependabot looks for newer versions of the libraries, actions and images every w
 ## What writes here
 
 The release workflows of the apps write the releases. `scripts/check-secrets.sh` looks through every commit for keys, tokens and passwords on each pull request. It does not look into the files of the releases.
+
+Every pull request is held to the definition of done, [`.claude/skills/definition-of-done/SKILL.md`](.claude/skills/definition-of-done/SKILL.md): the workflow `done` reads its text and looks for personal information and secrets, the workflow `issues` looks whether a new issue says enough. What this repository asks for is in [`done.json`](done.json).

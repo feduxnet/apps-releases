@@ -10,7 +10,7 @@ name: dependabot-merge
 # may it hold the right to write.
 on:
   workflow_run:
-    workflows: [check]
+    workflows: [check, done]
     types: [completed]
   workflow_dispatch:
 
