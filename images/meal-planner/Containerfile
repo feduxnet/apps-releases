@@ -15,7 +15,5 @@ COPY --chmod=755 meal-planner-linux-$TARGETARCH /meal-planner
 COPY --from=base --chown=65532:65532 /out /data
 USER 65532:65532
 VOLUME /data
-# How this server was installed: the apps then show the command that fits.
-ENV MP_INSTALL_METHOD=container
 EXPOSE 8443
 ENTRYPOINT ["/meal-planner"]
