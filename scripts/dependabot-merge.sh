@@ -71,6 +71,7 @@ for number in $(jq -r --arg repo "$GITHUB_REPOSITORY" \
   '.[] | select(.user.login != "dependabot[bot]" and (.head.repo.full_name == $repo
     or (.author_association | IN("OWNER", "MEMBER", "COLLABORATOR")))) | .number' <<< "$open"); do
   files=$(gh api --paginate "$repo/pulls/$number/files?per_page=100" | jq -s add)
+  jq -e 'type == "array"' <<< "$files" > /dev/null || { echo "::error::GitHub does not say what #$number changes. Nothing is merged."; exit 1; }
   if jq -e 'any(.[]; .filename == "release.json")' <<< "$files" > /dev/null; then
     echo "Nothing is merged: #$number prepares a release."
     exit 0
