@@ -63,10 +63,13 @@ why_not() {
 before=$(gh api "$repo/commits/main" | jq -r .sha)
 merged=0
 failed=0
-open=$(gh api "$repo/pulls?state=open&base=main&per_page=100")
-# Only one of this repository: a stranger's, from a fork, must not stop this.
+# Every page: a stranger who opens a hundred must not hide the others.
+open=$(gh api --paginate "$repo/pulls?state=open&base=main&per_page=100" | jq -s add)
+# Only one of this repository or of somebody who belongs to it: a stranger's must
+# not stop this.
 for number in $(jq -r --arg repo "$GITHUB_REPOSITORY" \
-  '.[] | select(.user.login != "dependabot[bot]" and .head.repo.full_name == $repo) | .number' <<< "$open"); do
+  '.[] | select(.user.login != "dependabot[bot]" and (.head.repo.full_name == $repo
+    or (.author_association | IN("OWNER", "MEMBER", "COLLABORATOR")))) | .number' <<< "$open"); do
   files=$(gh api "$repo/pulls/$number/files?per_page=100")
   if jq -e 'any(.[]; .filename == "release.json")' <<< "$files" > /dev/null; then
     echo "Nothing is merged: #$number prepares a release."
