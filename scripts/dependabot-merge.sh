@@ -16,6 +16,10 @@
 # main are started here; one that takes the input "base" is told which commit
 # main was at before.
 #
+# While a pull request prepares a release (it changes release.json), and until
+# the merged release has its tag, nothing is merged: everything thorough would
+# have to pass again, and the release would hold what its changelog does not say.
+#
 # This file is the same in every repository of the planner apps that has a
 # .github/dependabot.yml: a change here is carried to the others.
 set -euo pipefail
@@ -59,8 +63,24 @@ why_not() {
 before=$(gh api "$repo/commits/main" | jq -r .sha)
 merged=0
 failed=0
-pulls=$(gh api "$repo/pulls?state=open&base=main&per_page=100" | jq -c --arg repo "$GITHUB_REPOSITORY" \
-  '.[] | select(.user.login == "dependabot[bot]" and .base.ref == "main" and .head.repo.full_name == $repo)')
+open=$(gh api "$repo/pulls?state=open&base=main&per_page=100")
+for number in $(jq -r '.[] | select(.user.login != "dependabot[bot]") | .number' <<< "$open"); do
+  files=$(gh api "$repo/pulls/$number/files?per_page=100")
+  if jq -e 'any(.[]; .filename == "release.json")' <<< "$files" > /dev/null; then
+    echo "Nothing is merged: #$number prepares a release."
+    exit 0
+  fi
+done
+if [ -f release.json ]; then
+  version=$(jq -r .version release.json)
+  tags=$(gh api "$repo/git/matching-refs/tags/$version")
+  if ! jq -e --arg ref "refs/tags/$version" 'any(.[]; .ref == $ref)' <<< "$tags" > /dev/null; then
+    echo "Nothing is merged: $version is on main and not released yet."
+    exit 0
+  fi
+fi
+pulls=$(jq -c --arg repo "$GITHUB_REPOSITORY" \
+  '.[] | select(.user.login == "dependabot[bot]" and .base.ref == "main" and .head.repo.full_name == $repo)' <<< "$open")
 while read -r pull; do
   [ -n "$pull" ] || continue
   name="#$(jq -r '"\(.number) (\(.title))"' <<< "$pull")"

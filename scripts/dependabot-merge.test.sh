@@ -31,7 +31,9 @@ case $path in
   commits/main) echo '{"sha":"main1"}' ;;
   pulls\?*) cat "$WORLD/pulls" ;;
   pulls/7) jq '.[0]' "$WORLD/pulls" ;;
+  pulls/[78]/files*) if [ -e "$WORLD/files" ]; then cat "$WORLD/files"; else echo "[]"; fi ;;
   pulls/7/commits*) cat "$WORLD/commits" ;;
+  git/matching-refs/tags/v0.6.0) cat "$WORLD/tags" ;;
   actions/runs*) cat "$WORLD/runs" ;;
   *) echo "unexpected: $path" >&2; exit 1 ;;
 esac
@@ -104,5 +106,12 @@ world patch; change runs 'del(.workflow_runs[0])'; expect 'the checks that count
 world patch; change runs '.workflow_runs[0].conclusion = "skipped"'; expect 'the checks that count were skipped' left
 world patch; change runs '.workflow_runs[1].conclusion = "skipped"'; expect 'another workflow skipped' merged
 world patch; change runs '.workflow_runs += [.workflow_runs[0] | .run_number = 0 | .conclusion = "cancelled"]'; expect 'an older run of the same checks cancelled' merged
+release() { change pulls '. + [{number: 8, draft: true, title: "Release v0.6.0", user: {login: "somebody"}, base: {ref: "main"}, head: {sha: "def", repo: {full_name: "o/r"}}}]'; echo "[{\"filename\": \"$1\"}]" > "$WORLD/files"; }
+world patch; release release.json; expect 'a release is being prepared' left; started 'a release is being prepared, nothing started' ''
+world patch; release web/a.ts; expect 'somebody else changes something' merged
+echo '{"version": "v0.6.0"}' > "$tmp/repo/release.json"
+world patch; echo '[{"ref": "refs/tags/v0.6.01"}]' > "$WORLD/tags"; expect 'a release is merged and has no tag yet' left
+world patch; echo '[{"ref": "refs/tags/v0.6.0"}]' > "$WORLD/tags"; expect 'the newest release is out' merged
+rm "$tmp/repo/release.json"
 world patch; touch "$WORLD/refuse"; expect 'GitHub refuses the merge' merged 1; started 'refused, nothing started' ''
 exit $failed
