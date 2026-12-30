@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.."
 fail() { echo "FAIL: $*" >&2; exit 1; }
 tmp=$(mktemp -d)
 box=planner-image-test-$$
-trap 'docker rm -f "$box" > /dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
+trap 'docker rm -f "$box" > /dev/null 2>&1 || true; docker volume rm -f "$box" > /dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
 
 refused() { # refused TAG WORDS: image.sh must stop, and say WORDS
   if RELEASES_URL="file://$tmp" scripts/image.sh "$1" > "$tmp/out" 2>&1; then fail "$1 was built, although: $2"; fi
@@ -24,19 +24,21 @@ for planner in holiday-planner meal-planner; do
   tag=$(gh api "repos/feduxnet/apps-releases/releases?per_page=100" \
     --jq '.[] | select((.draft or .prerelease) | not) | .tag_name' | grep -E "^$planner-v[0-9.]+$" | sort -V | tail -n 1)
   [ -n "$tag" ] || fail "no release of $planner"
-  prefix=HP; [ "$planner" = holiday-planner ] || prefix=MP
 
   scripts/image.sh "$tag"
   [ "$(docker image inspect --format '{{.Config.User}}' "planner-image:$tag")" = 65532:65532 ] || fail "$tag does not run as 65532"
   # With a data folder, as at home, and so that writing to /data is tried too.
-  docker run -d --name "$box" --read-only --cap-drop=all --security-opt=no-new-privileges \
-    -e "${prefix}_INSECURE_HTTP=1" -e "${prefix}_PUBLIC_ADDR=planner.example.org:8443" "planner-image:$tag" > /dev/null
+  # The settings are in the server's own file there, written by its own command.
+  locked=(--read-only --cap-drop=all --security-opt=no-new-privileges -v "$box:/data")
+  docker run --rm "${locked[@]}" "planner-image:$tag" settings set insecure-http=on public-address=planner.example.org:8443
+  docker run -d --name "$box" "${locked[@]}" "planner-image:$tag" > /dev/null
   for i in $(seq 30); do
     if docker exec "$box" "/$planner" healthcheck > /dev/null 2>&1; then break; fi
     [ "$i" -lt 30 ] || { docker logs "$box" >&2; fail "$tag does not answer its health check"; }
     sleep 1
   done
-  docker rm -f -v "$box" > /dev/null
+  docker rm -f "$box" > /dev/null
+  docker volume rm "$box" > /dev/null
   echo "ok: $tag starts and answers"
 
   mkdir "$tmp/$tag"
