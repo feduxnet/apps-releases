@@ -108,6 +108,8 @@ world patch; change runs '.workflow_runs[1].conclusion = "skipped"'; expect 'ano
 world patch; change runs '.workflow_runs += [.workflow_runs[0] | .run_number = 0 | .conclusion = "cancelled"]'; expect 'an older run of the same checks cancelled' merged
 release() { change pulls '. + [{number: 8, draft: true, title: "Release v0.6.0", user: {login: "somebody"}, base: {ref: "main"}, head: {sha: "def", repo: {full_name: "o/r"}}}]'; echo "[{\"filename\": \"$1\"}]" > "$WORLD/files"; }
 world patch; release release.json; expect 'a release is being prepared' left; started 'a release is being prepared, nothing started' ''
+world patch; release release.json; change pulls '.[1].head.repo.full_name = "x/r"'; expect 'a fork says it prepares a release' merged
+world patch; release release.json; change pulls '.[1].head.repo = null'; expect 'a fork that is gone says so' merged
 world patch; release web/a.ts; expect 'somebody else changes something' merged
 echo '{"version": "v0.6.0"}' > "$tmp/repo/release.json"
 world patch; echo '[{"ref": "refs/tags/v0.6.01"}]' > "$WORLD/tags"; expect 'a release is merged and has no tag yet' left

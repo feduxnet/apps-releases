@@ -64,7 +64,9 @@ before=$(gh api "$repo/commits/main" | jq -r .sha)
 merged=0
 failed=0
 open=$(gh api "$repo/pulls?state=open&base=main&per_page=100")
-for number in $(jq -r '.[] | select(.user.login != "dependabot[bot]") | .number' <<< "$open"); do
+# Only one of this repository: a stranger's, from a fork, must not stop this.
+for number in $(jq -r --arg repo "$GITHUB_REPOSITORY" \
+  '.[] | select(.user.login != "dependabot[bot]" and .head.repo.full_name == $repo) | .number' <<< "$open"); do
   files=$(gh api "$repo/pulls/$number/files?per_page=100")
   if jq -e 'any(.[]; .filename == "release.json")' <<< "$files" > /dev/null; then
     echo "Nothing is merged: #$number prepares a release."
