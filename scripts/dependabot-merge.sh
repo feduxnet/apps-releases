@@ -70,7 +70,7 @@ open=$(gh api --paginate "$repo/pulls?state=open&base=main&per_page=100" | jq -s
 for number in $(jq -r --arg repo "$GITHUB_REPOSITORY" \
   '.[] | select(.user.login != "dependabot[bot]" and (.head.repo.full_name == $repo
     or (.author_association | IN("OWNER", "MEMBER", "COLLABORATOR")))) | .number' <<< "$open"); do
-  files=$(gh api "$repo/pulls/$number/files?per_page=100")
+  files=$(gh api --paginate "$repo/pulls/$number/files?per_page=100" | jq -s add)
   if jq -e 'any(.[]; .filename == "release.json")' <<< "$files" > /dev/null; then
     echo "Nothing is merged: #$number prepares a release."
     exit 0

@@ -33,7 +33,7 @@ case $path in
   # Two pages, if there is a second: each is a list of its own.
   pulls\?*) cat "$WORLD/pulls"; if [ -n "$all" ] && [ -e "$WORLD/pulls2" ]; then cat "$WORLD/pulls2"; fi ;;
   pulls/7) if [ -e "$WORLD/pull7" ]; then cat "$WORLD/pull7"; else jq '.[0]' "$WORLD/pulls"; fi ;;
-  pulls/[78]/files*) if [ -e "$WORLD/files" ]; then cat "$WORLD/files"; else echo "[]"; fi ;;
+  pulls/[78]/files*) if [ -e "$WORLD/files" ]; then cat "$WORLD/files"; if [ -n "$all" ] && [ -e "$WORLD/files2" ]; then cat "$WORLD/files2"; fi; else echo "[]"; fi ;;
   pulls/7/commits*) cat "$WORLD/commits" ;;
   git/matching-refs/tags/v0.6.0) cat "$WORLD/tags" ;;
   actions/runs*) cat "$WORLD/runs" ;;
@@ -115,6 +115,7 @@ world patch; release release.json; change pulls '.[1].head.repo = null'; expect 
 world patch; release release.json; change pulls '.[1] |= (.head.repo.full_name = "x/r" | .author_association = "COLLABORATOR")'; expect 'a release from the fork of a collaborator' left
 world patch; release release.json; jq '.[1:]' "$WORLD/pulls" > "$WORLD/pulls2"; change pulls '.[:1]'; expect 'a release on the second page' left
 world patch; mv "$WORLD/pulls" "$WORLD/pulls2"; echo '[]' > "$WORLD/pulls"; jq '.[0]' "$WORLD/pulls2" > "$WORLD/pull7"; expect 'one of Dependabot on the second page' merged
+world patch; release release.json; mv "$WORLD/files" "$WORLD/files2"; echo '[{"filename": "web/a.ts"}]' > "$WORLD/files"; expect 'a release whose file is on the second page' left
 world patch; release web/a.ts; expect 'somebody else changes something' merged
 echo '{"version": "v0.6.0"}' > "$tmp/repo/release.json"
 world patch; echo '[{"ref": "refs/tags/v0.6.01"}]' > "$WORLD/tags"; expect 'a release is merged and has no tag yet' left
